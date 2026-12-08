@@ -49,3 +49,7 @@ KUBECONFIG=~/.kube/drydock.yaml GITOPS_DIR=../../drydock-gitops SOPS_AGE_KEY_FIL
 ```
 
 `tofu destroy` is only ever run on `stacks/compute/`.
+
+## License
+
+MIT. See [LICENSE](LICENSE).
