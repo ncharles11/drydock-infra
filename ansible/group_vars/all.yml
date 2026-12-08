@@ -1,0 +1,25 @@
+---
+# k3s version pin (architecture §4.4, Proposed).
+k3s_version: "v1.37.2+k3s1"
+k3s_install_script_url: "https://raw.githubusercontent.com/k3s-io/k3s/{{ k3s_version | urlencode }}/install.sh"
+
+# Networks (must match the persistent OpenTofu stack and k3s defaults).
+vcn_cidr: "10.0.0.0/16"
+pod_cidr: "10.42.0.0/16"
+service_cidr: "10.43.0.0/16"
+
+# Interfaces. TODO: confirm the VCN interface name on the A1 Ubuntu 24.04 image
+# (`ip -br link` on a node); enp0s6 is typical but not guaranteed.
+vcn_interface: "enp0s6"
+tailscale_interface: "tailscale0"
+
+# Kubelet reservations (architecture §3.4, budget rule 3).
+kubelet_args:
+  - "system-reserved=memory=300Mi"
+  - "kube-reserved=memory=300Mi"
+  - "eviction-hard=memory.available<200Mi"
+
+# Where the kubeconfig lands on the operator machine (§4.4).
+kubeconfig_local_path: "~/.kube/drydock.yaml"
+
+# k3s_token is defined in all.sops.yml (SOPS-encrypted).

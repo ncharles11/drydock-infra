@@ -1,0 +1,10 @@
+# Managed by Ansible (drydock-infra, role k3s_agent). Architecture §4.4.
+# Joins through the master's VCN private IP, never through Tailscale.
+server: "https://{{ hostvars[k3s_agent_server_host]['ansible_facts'][vcn_interface]['ipv4']['address'] }}:6443"
+token: "{{ k3s_token }}"
+node-ip: "{{ ansible_facts[vcn_interface]['ipv4']['address'] }}"
+flannel-iface: "{{ vcn_interface }}"
+kubelet-arg:
+{% for arg in kubelet_args %}
+  - "{{ arg }}"
+{% endfor %}

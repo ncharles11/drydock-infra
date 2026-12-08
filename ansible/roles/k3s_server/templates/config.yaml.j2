@@ -1,0 +1,18 @@
+# Managed by Ansible (drydock-infra, role k3s_server). Architecture §4.4.
+# Single server, SQLite datastore (no cluster-init). Traefik, ServiceLB,
+# local-path and metrics-server stay enabled.
+token: "{{ k3s_token }}"
+node-ip: "{{ ansible_facts[vcn_interface]['ipv4']['address'] }}"
+flannel-iface: "{{ vcn_interface }}"
+tls-san:
+  - "{{ inventory_hostname }}"
+  - "{{ ansible_facts[tailscale_interface]['ipv4']['address'] }}"
+write-kubeconfig-mode: "0600"
+node-label:
+{% for label in k3s_server_node_labels %}
+  - "{{ label }}"
+{% endfor %}
+kubelet-arg:
+{% for arg in kubelet_args %}
+  - "{{ arg }}"
+{% endfor %}

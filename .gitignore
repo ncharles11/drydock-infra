@@ -1,0 +1,21 @@
+# OpenTofu
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+terraform.tfvars
+*.auto.tfvars
+stacks/backend.s3.tfbackend
+backend.tf.off
+# Secrets in clear: never
+*.agekey
+keys.txt
+*.dec.yaml
+# Ansible
+ansible/collections/
+*.retry
+# Reports produced by scripts
+out/
+# Python venv for Ansible
+.venv/

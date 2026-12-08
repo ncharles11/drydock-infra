@@ -1,0 +1,12 @@
+---
+# Static Tailscale MagicDNS names (architecture §4.1). Ansible never uses
+# public IPs: these names resolve only on the tailnet.
+all:
+  children:
+    k3s_server:
+      hosts:
+        k3s-master:
+    k3s_agent:
+      hosts:
+        k3s-worker-1:
+        k3s-worker-2:

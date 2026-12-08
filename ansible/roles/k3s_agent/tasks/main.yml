@@ -1,0 +1,45 @@
+---
+- name: Gather facts from the server (its VCN IP is needed)
+  ansible.builtin.setup:
+  delegate_to: "{{ k3s_agent_server_host }}"
+  delegate_facts: true
+  when: hostvars[k3s_agent_server_host]['ansible_facts'][vcn_interface] is not defined
+
+- name: Create the k3s config directory
+  ansible.builtin.file:
+    path: /etc/rancher/k3s
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+
+- name: Write the k3s agent config
+  ansible.builtin.template:
+    src: config.yaml.j2
+    dest: /etc/rancher/k3s/config.yaml
+    owner: root
+    group: root
+    mode: "0600"
+  notify: Restart k3s-agent
+
+- name: Download the pinned k3s install script
+  ansible.builtin.get_url:
+    url: "{{ k3s_install_script_url }}"
+    dest: /usr/local/bin/k3s-install.sh
+    owner: root
+    group: root
+    mode: "0700"
+
+- name: Install the k3s agent
+  ansible.builtin.command: /usr/local/bin/k3s-install.sh
+  args:
+    creates: /usr/local/bin/k3s
+  environment:
+    INSTALL_K3S_VERSION: "{{ k3s_version }}"
+    INSTALL_K3S_EXEC: "agent"
+
+- name: Ensure k3s-agent is running
+  ansible.builtin.service:
+    name: k3s-agent
+    state: started
+    enabled: true

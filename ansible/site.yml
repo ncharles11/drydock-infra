@@ -1,0 +1,48 @@
+---
+# hardening -> host_firewall -> k3s_server -> k3s_agent -> fetch kubeconfig
+# (architecture §4.1). Every role is idempotent: a second run must report changed=0.
+
+- name: Harden and open the host firewall on every node
+  hosts: all
+  roles:
+    - role: hardening
+    - role: host_firewall
+
+- name: Install the k3s server (single control plane, SQLite)
+  hosts: k3s_server
+  roles:
+    - role: k3s_server
+
+- name: Join the k3s agents
+  hosts: k3s_agent
+  roles:
+    - role: k3s_agent
+
+- name: Fetch the kubeconfig to the operator machine
+  hosts: k3s_server
+  tasks:
+    - name: Read the k3s kubeconfig
+      ansible.builtin.slurp:
+        src: /etc/rancher/k3s/k3s.yaml
+      register: k3s_kubeconfig
+
+    - name: Write it locally with server rewritten to the MagicDNS name
+      delegate_to: localhost
+      become: false
+      ansible.builtin.copy:
+        content: "{{ k3s_kubeconfig.content | b64decode | regex_replace('https://127\\.0\\.0\\.1:6443', 'https://' ~ inventory_hostname ~ ':6443') }}"
+        dest: "{{ kubeconfig_local_path }}"
+        mode: "0600"
+
+- name: Verify that all nodes are Ready (R-05)
+  hosts: k3s_server
+  tasks:
+    - name: Wait for 3 Ready nodes
+      ansible.builtin.command: k3s kubectl get nodes --no-headers
+      register: k3s_nodes
+      changed_when: false
+      retries: 30
+      delay: 10
+      until: >-
+        (k3s_nodes.stdout_lines | length) == (groups['all'] | length)
+        and (k3s_nodes.stdout_lines | select('search', ' Ready ') | list | length) == (groups['all'] | length)

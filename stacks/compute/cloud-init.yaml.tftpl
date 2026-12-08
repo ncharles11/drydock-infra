@@ -1,0 +1,20 @@
+#cloud-config
+# Architecture §3.3: install Tailscale from the official package repository,
+# join the tailnet with a tagged pre-authorized key, nothing else. All further
+# configuration belongs to Ansible.
+hostname: ${hostname}
+preserve_hostname: false
+package_update: true
+package_upgrade: false
+
+runcmd:
+  # k3s-master boots without a public IP: the reserved IP is attached by
+  # OpenTofu only once the instance is RUNNING. Wait (max 20 min) for egress
+  # before installing anything, otherwise Tailscale never gets installed.
+  - [sh, -c, "for i in $(seq 1 240); do curl -fsS -o /dev/null --max-time 5 https://pkgs.tailscale.com && exit 0; sleep 5; done; echo 'no egress after 20 min' >&2; exit 1"]
+  - [sh, -c, "curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.noarmor.gpg -o /usr/share/keyrings/tailscale-archive-keyring.gpg"]
+  - [sh, -c, "curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/noble.tailscale-keyring.list -o /etc/apt/sources.list.d/tailscale.list"]
+  - [apt-get, update]
+  - [apt-get, install, -y, tailscale]
+  - [systemctl, enable, --now, tailscaled]
+  - [tailscale, up, "--authkey=${tailscale_auth_key}", "--hostname=${hostname}", --ssh=false]

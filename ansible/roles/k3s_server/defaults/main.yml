@@ -1,0 +1,5 @@
+---
+# ServiceLB binds 80/443 only on nodes carrying this label once any node has
+# it (architecture §3.1, Proposed): the workers listen on nothing public.
+k3s_server_node_labels:
+  - "svccontroller.k3s.cattle.io/enablelb=true"

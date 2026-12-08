@@ -1,0 +1,8 @@
+---
+hardening_kernel_modules:
+  - br_netfilter
+  - overlay
+hardening_sysctl:
+  net.ipv4.ip_forward: "1"
+  net.bridge.bridge-nf-call-iptables: "1"
+  net.bridge.bridge-nf-call-ip6tables: "1"

@@ -1,0 +1,12 @@
+# Partial backend configuration shared by both stacks (git-ignored copy:
+# backend.s3.tfbackend). Usage: tofu init -backend-config=../backend.s3.tfbackend
+# Credentials: the drydock-tofu Customer Secret Key, exported as
+# AWS_ACCESS_KEY_ID / AWS_SECRET_ACCESS_KEY in the operator shell.
+region                      = "TODO-region-1"
+endpoints                   = { s3 = "https://TODO-namespace.compat.objectstorage.TODO-region-1.oraclecloud.com" }
+use_path_style              = true
+skip_region_validation      = true
+skip_credentials_validation = true
+skip_requesting_account_id  = true
+skip_metadata_api_check     = true
+skip_s3_checksum            = true

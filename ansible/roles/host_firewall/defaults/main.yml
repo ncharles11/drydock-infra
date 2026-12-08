@@ -1,0 +1,7 @@
+---
+# Rules inserted at the top of INPUT, i.e. before the image's final REJECT
+# (architecture §4.3). The remaining default REJECT is kept (defence in depth).
+host_firewall_accept_sources:
+  - "{{ vcn_cidr }}"
+  - "{{ pod_cidr }}"
+  - "{{ service_cidr }}"

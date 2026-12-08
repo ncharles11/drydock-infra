@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+tenancy_ocid       = "ocid1.tenancy.oc1..TODO"
+compartment_ocid   = "ocid1.compartment.oc1..TODO"
+compartment_name   = "drydock"
+region             = "TODO-region-1"
+budget_alert_email = "TODO@example.com"
+# state_passphrase: export TF_VAR_state_passphrase instead of writing it here.
+service_user_email = "TODO@example.com"

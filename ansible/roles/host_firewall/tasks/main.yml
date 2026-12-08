@@ -1,0 +1,71 @@
+---
+# The OCI Ubuntu iptables trap (architecture §4.3).
+- name: Ensure iptables-persistent is installed
+  ansible.builtin.apt:
+    name:
+      - iptables-persistent
+      - netfilter-persistent
+    state: present
+
+- name: Accept all traffic on the Tailscale interface (SSH and 6443 for the operator)
+  ansible.builtin.iptables:
+    chain: INPUT
+    in_interface: "{{ tailscale_interface }}"
+    jump: ACCEPT
+    action: insert
+    comment: "drydock: tailscale0"
+  notify: Save iptables
+
+- name: Accept traffic from the VCN, pod and service CIDRs
+  ansible.builtin.iptables:
+    chain: INPUT
+    source: "{{ item }}"
+    jump: ACCEPT
+    action: insert
+    comment: "drydock: cluster {{ item }}"
+  loop: "{{ host_firewall_accept_sources }}"
+  notify: Save iptables
+
+- name: Accept public HTTP(S) (only the master is reachable, via the NSG)
+  ansible.builtin.iptables:
+    chain: INPUT
+    protocol: tcp
+    destination_ports:
+      - "80"
+      - "443"
+    jump: ACCEPT
+    action: insert
+    comment: "drydock: http(s)"
+  notify: Save iptables
+
+# The image also ends FORWARD with a REJECT (checked on the A1 Ubuntu 24.04
+# image, 2026-12-08). Without these rules, cross-node pod traffic and
+# ServiceLB -> Traefik forwarding are rejected on the host.
+- name: Accept forwarded traffic to and from the pod and service CIDRs
+  ansible.builtin.iptables:
+    chain: FORWARD
+    source: "{{ item.cidr if item.dir == 'source' else omit }}"
+    destination: "{{ item.cidr if item.dir == 'destination' else omit }}"
+    jump: ACCEPT
+    action: insert
+    comment: "drydock: forward {{ item.dir }} {{ item.cidr }}"
+  loop:
+    - { dir: source, cidr: "{{ pod_cidr }}" }
+    - { dir: destination, cidr: "{{ pod_cidr }}" }
+    - { dir: source, cidr: "{{ service_cidr }}" }
+    - { dir: destination, cidr: "{{ service_cidr }}" }
+  notify: Save iptables
+
+# The image ships `-A INPUT -p tcp -m state --state NEW -m tcp --dport 22 -j ACCEPT`.
+# Removing it limits SSH to tailscale0 and the VCN (rules above), §4.2.
+- name: Check for the image's world-open SSH rule
+  ansible.builtin.command: iptables -C INPUT -p tcp -m state --state NEW -m tcp --dport 22 -j ACCEPT
+  register: host_firewall_ssh_rule
+  changed_when: false
+  failed_when: host_firewall_ssh_rule.rc not in [0, 1]
+
+- name: Remove the image's world-open SSH rule
+  ansible.builtin.command: iptables -D INPUT -p tcp -m state --state NEW -m tcp --dport 22 -j ACCEPT
+  when: host_firewall_ssh_rule.rc == 0
+  changed_when: true
+  notify: Save iptables

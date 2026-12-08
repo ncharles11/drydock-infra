@@ -1,0 +1,6 @@
+# SOPS rules for drydock-infra (architecture §5.5). Infrastructure secrets use
+# a SEPARATE age recipient from drydock-gitops (Proposed: blast-radius isolation).
+# TODO: replace with the public key of the infra age key (`age-keygen -y key.txt`).
+creation_rules:
+  - path_regex: (\.sops\.ya?ml|\.enc\.ya?ml)$
+    age: age1m75x4v2vlz3qmj2kd7aucnrrks9685ph3w06uczvwxxf66r753lq5s7z5p
