@@ -43,7 +43,7 @@ resource "oci_core_security_list" "nodes" {
   }
 
   # k3s node-to-node traffic from the VCN only (Proposed narrow set:
-  # API 6443, kubelet 10250, flannel VXLAN 8472/udp).
+  # API 6443, kubelet 10250, flannel VXLAN 8472/udp, node-exporter 9100).
   ingress_security_rules {
     source      = var.vcn_cidr
     protocol    = "6"
@@ -61,6 +61,18 @@ resource "oci_core_security_list" "nodes" {
     tcp_options {
       min = 10250
       max = 10250
+    }
+  }
+
+  # node-exporter runs on the host network: vmagent reaches the other nodes'
+  # exporters through their VCN address (Phase 4).
+  ingress_security_rules {
+    source      = var.vcn_cidr
+    protocol    = "6"
+    description = "node-exporter (VCN only)"
+    tcp_options {
+      min = 9100
+      max = 9100
     }
   }
 
