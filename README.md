@@ -10,6 +10,11 @@ See `docs/architecture.md` §3, §4 and §15.1 in the documentation repository.
 | `ansible/` | `hardening`, `host_firewall`, `k3s_server`, `k3s_agent`, run over Tailscale |
 | `scripts/` | `preflight-quota.sh`, `bootstrap-argocd.sh`, `dr-drill.sh` |
 | `tests/` | `external-scan.sh` (AC-2) |
+| `docs/runbooks/` | Pointers to the DR runbooks (in the documentation repository) and infra-only procedures |
+
+## Architecture
+
+The platform diagram (Internet, GitHub, Tailscale, OCI VCN and k3s cluster, Object Storage, and the CI/CD and GitOps flows) and the deployment sequence are in the [drydock-gitops README](https://github.com/ncharles11/drydock-gitops#architecture). This repository provides the layer below: the OCI resources, the nodes, and the k3s installation that the GitOps repository runs on.
 
 ## Prerequisites
 
@@ -39,7 +44,8 @@ tofu init -backend-config=../backend.s3.tfbackend && tofu apply
 cd ../../ansible && ansible-playbook site.yml   # twice: the second run must show changed=0
 
 # 4. GitOps
-GITOPS_DIR=../drydock-gitops SOPS_AGE_KEY_FILE=~/gitops-age.txt ../scripts/bootstrap-argocd.sh
+# (still in ansible/; drydock-gitops is cloned next to drydock-infra)
+KUBECONFIG=~/.kube/drydock.yaml GITOPS_DIR=../../drydock-gitops SOPS_AGE_KEY_FILE=<path-to-gitops-age-key> ../scripts/bootstrap-argocd.sh
 ```
 
 `tofu destroy` is only ever run on `stacks/compute/`.
